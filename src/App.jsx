@@ -112,14 +112,15 @@ function App() {
   }
 
   return (
-    <>
-      <Navbar
-        user={user}
-        handleLogout={handleLogout}
-        togglePopup={() => { setIsSignIn(true); togglePopup(); }}
-        scrollToSection={scrollToSection}
-      />
+  <div className="app-container">
+    <Navbar
+      user={user}
+      handleLogout={handleLogout}
+      togglePopup={() => { setIsSignIn(true); togglePopup(); }}
+      scrollToSection={scrollToSection}
+    />
 
+    <div className="content">
       <Routes>
         <Route
           path="/"
@@ -155,7 +156,8 @@ function App() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
                 <button className="popup-btn" onClick={handleSignIn}>Sign In</button>
-                <p>Don't have an account?
+                <p>
+                  Don't have an account?
                   <span
                     style={{ color: '#007bff', cursor: 'pointer', marginLeft: '5px' }}
                     onClick={() => setIsSignIn(false)}
@@ -186,7 +188,8 @@ function App() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
                 <button className="popup-btn" onClick={handleSignUp}>Sign Up</button>
-                <p>Already have an account?
+                <p>
+                  Already have an account?
                   <span
                     style={{ color: '#007bff', cursor: 'pointer', marginLeft: '5px' }}
                     onClick={() => setIsSignIn(true)}
@@ -211,10 +214,12 @@ function App() {
           </div>
         </div>
       )}
+    </div>
 
-      <Footer togglePopup={() => { setIsSignIn(true); togglePopup(); }} />
-    </>
-  );
+    <Footer togglePopup={() => { setIsSignIn(true); togglePopup(); }} />
+  </div>
+);
+
 }
 
 export default App;

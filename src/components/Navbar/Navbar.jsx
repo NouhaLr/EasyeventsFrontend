@@ -28,7 +28,7 @@ function Navbar({ user, handleLogout, togglePopup, scrollToSection }) {
         <button className="nav-btn" onClick={() => handleScrollOrNavigate('events')}>Events</button>
         <button className="nav-btn" onClick={() => handleScrollOrNavigate('about')}>About Us</button>
         {user?.role === "admin" && (
-          <button className="nav-btn" onClick={() => navigate('/admin')}>Admin Dashboard</button>
+          <button className="nav-btn" onClick={() => navigate('/Admin')}>Admin Dashboard</button>
         )}
       </div>
       <div className="nav-center">EasyEvents</div>
@@ -41,7 +41,7 @@ function Navbar({ user, handleLogout, togglePopup, scrollToSection }) {
               </button>
               
             )}
-            <button className="nav-btn" onClick={() => navigate('/RFIDSimulator')}>
+            <button className="nav-btn" onClick={() => navigate('/Admin')}>
                   RFID Sim
                 </button>
             <button className="sign-btn" onClick={handleLogout}>Logout</button>
