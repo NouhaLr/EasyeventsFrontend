@@ -1,214 +1,199 @@
-
-import React, { useEffect, useState } from 'react';
-import './Events.css';
-import axios from 'axios';
+import React, { useEffect, useState } from "react";
+import "./Events.css";
+import axios from "axios";
+import PaymentPage from "../../components/Payment/PaymentPage";
 
 function Events({ showTicketForm, expandEvent, user }) {
   const [events, setEvents] = useState([]);
-  const [showAddPopup, setShowAddPopup] = useState(false);
-  const [newEvent, setNewEvent] = useState({
-    name: '',
-    event_date: '',
-    event_time: '',
-    place: '',
-    description: '',
-    plan: '',
-    normal_ticket_price: '',
-    vip_ticket_price: '',
-    image: null
-  });
-
-  const [confirmDeleteName, setConfirmDeleteName] = useState('');
-  const [selectedEvent, setSelectedEvent] = useState('');
-  const [showModifyPopup, setShowModifyPopup] = useState(false);
-  const [showConfirmDeletePopup, setShowConfirmDeletePopup] = useState(false);
 
   const [receiptData, setReceiptData] = useState({});
   const [showReservePopup, setShowReservePopup] = useState(false);
-  const [selectedEventForReservation, setSelectedEventForReservation] = useState(null);
-  const [fullName, setFullName] = useState('');
-  const [ticketType, setTicketType] = useState('normal');
-  const [address, setAddress] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('card');
+  const [selectedEventForReservation, setSelectedEventForReservation] =
+    useState(null);
+  const [fullName, setFullName] = useState("");
+  const [ticketType, setTicketType] = useState("normal");
+  const [address, setAddress] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("card");
   const [quantity, setQuantity] = useState(1);
 
-  const [popupMessage, setPopupMessage] = useState('');
-const [showPopup, setShowPopup] = useState(false);
+  // Wallet pre-charge option
+  const [walletAmount, setWalletAmount] = useState("");
 
-const showAlert = (message) => {
-  setPopupMessage(message);
-  setShowPopup(true);
-};
+  const [popupMessage, setPopupMessage] = useState("");
+  const [showPopup, setShowPopup] = useState(false);
+  const [showPaymentPage, setShowPaymentPage] = useState(false);
+  const [paymentData, setPaymentData] = useState(null);
+
+  // Local-date-safe string like YYYY-MM-DD for min attribute on date inputs
+  const todayStr = (() => {
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd}`;
+  })();
+
+  const showAlert = (message) => {
+    setPopupMessage(message);
+    setShowPopup(true);
+  };
 
   const fetchEvents = async () => {
-  try {
-    const res = await axios.get('http://localhost:8000/events/list/');
-    setEvents(res.data);
+    try {
+      const res = await axios.get("http://localhost:8000/events/list/");
+      setEvents(res.data);
 
-    const token = localStorage.getItem('access_token');
-    if (token) {
-      const reservationRequests = res.data.map(event =>
-        axios
-          .get(`http://localhost:8000/events/reservations/${event.id}/`, {
-            headers: { Authorization: `Bearer ${token}` },
-          })
-          .then(response => ({
-            eventId: event.id,
-            data: response.data,
-          }))
-          .catch(() => ({
-            eventId: event.id,
-            data: null,
-          }))
-      );
+      const token = localStorage.getItem("access_token");
+      if (token) {
+        const reservationRequests = res.data.map((event) =>
+          axios
+            .get(`http://localhost:8000/events/reservations/${event.id}/`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            .then((response) => ({
+              eventId: event.id,
+              data: response.data,
+            }))
+            .catch(() => ({
+              eventId: event.id,
+              data: null,
+            }))
+        );
 
-      const reservations = await Promise.all(reservationRequests);
-      const newReceiptData = {};
-      reservations.forEach(res => {
-        newReceiptData[res.eventId] = res.data?.receipt_number ? res.data : null;
-      });
-      setReceiptData(newReceiptData);
+        const reservations = await Promise.all(reservationRequests);
+        const newReceiptData = {};
+        reservations.forEach((res) => {
+          newReceiptData[res.eventId] = res.data?.receipt_number
+            ? res.data
+            : null;
+        });
+        setReceiptData(newReceiptData);
+      }
+    } catch (error) {
+      console.error("Failed to fetch events:", error);
     }
-  } catch (error) {
-    console.error('Failed to fetch events:', error);
-  }
-};
+  };
 
   useEffect(() => {
     fetchEvents();
   }, []);
 
-  const handleAddEvent = async () => {
-    try {
-      const token = localStorage.getItem('access_token');
-      const formData = new FormData();
-      formData.append('name', newEvent.name);
-      formData.append('event_date', newEvent.event_date);
-      formData.append('event_time', newEvent.event_time);
-      formData.append('place', newEvent.place);
-      formData.append('max_attendees', newEvent.max_attendees);
-      formData.append('description', newEvent.description);
-      formData.append('plan', newEvent.plan);
-      formData.append('normal_ticket_price', newEvent.normal_ticket_price);
-      formData.append('vip_ticket_price', newEvent.vip_ticket_price);
-      if (newEvent.image) {
-        formData.append('image', newEvent.image);
-      }
+ 
+  const handleReservationSubmit = () => {
+    // Calculate total price (bracelet + optional wallet)
+    const braceletPrice =
+      ticketType === "vip"
+        ? quantity * selectedEventForReservation.vip_ticket_price
+        : quantity * selectedEventForReservation.normal_ticket_price;
 
-      const res = await axios.post('http://localhost:8000/events/create/', formData, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'multipart/form-data',
-        }
-      });
+    const walletCost = walletAmount ? parseFloat(walletAmount) : 0;
+    const totalPrice = braceletPrice + walletCost;
 
-      if (res.status === 201 || res.status === 200) {
-        showAlert("Event added successfully!");
-        setShowAddPopup(false);
-        setNewEvent({
-          name: '',
-          event_date: '',
-          event_time: '',
-          place: '',
-          description: '',
-          plan: '',
-          normal_ticket_price: '',
-          vip_ticket_price: '',
-          max_attendees: '',
-          image: null
-        });
-        fetchEvents();
-      }
-    } catch (error) {
-      console.error("Error adding event:", error);
-      showAlert("Unauthorized or invalid data.");
-    }
+    // Set payment data and show payment page
+    setPaymentData({
+      event: selectedEventForReservation,
+      ticketType,
+      quantity,
+      totalPrice,
+      fullName,
+      address: ticketType === "vip" ? address : "",
+      includeBracelet: true, // Always true since bracelet IS the ticket
+      braceletPrice: braceletPrice,
+      walletAmount: walletCost,
+    });
+    setShowPaymentPage(true);
+    setShowReservePopup(false);
   };
 
-  const handleUpdateEvent = async () => {
+  const handlePaymentSuccess = async (paymentResult) => {
+    const token = localStorage.getItem("access_token");
+
     try {
-      const token = localStorage.getItem('access_token');
-      const res = await axios.put(
-        `http://localhost:8000/events/update/${selectedEvent.id}/`,
+      // First, create the reservation
+      const res = await axios.post(
+        `http://localhost:8000/events/reservations/`,
         {
-          name: selectedEvent.name,
-          event_date: selectedEvent.event_date,
-          event_time: selectedEvent.event_time,
-          place: selectedEvent.place,
-          normal_ticket_price: selectedEvent.normal_ticket_price,
-          vip_ticket_price: selectedEvent.vip_ticket_price,
-          max_attendees: selectedEvent.max_attendees,
+          event: paymentData.event.id,
+          full_name: paymentData.fullName,
+          ticket_type: paymentData.ticketType,
+          address: paymentData.address,
+          quantity: paymentData.quantity,
+          payment_method: "card",
+          payment_reference: paymentResult.transactionId,
+          include_bracelet: paymentData.includeBracelet,
+          bracelet_price: paymentData.braceletPrice,
         },
         {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            'Content-Type': 'application/json',
-          },
+          headers: { Authorization: `Bearer ${token}` },
         }
       );
-      console.log('Event updated:', res.data);
-      setShowModifyPopup(false);
-    } catch (error) {
-      console.error('Error updating event:', error);
+
+      // If wallet amount was specified, charge the wallet
+      if (paymentData.walletAmount > 0) {
+        try {
+          await axios.post(
+            "http://localhost:8000/wallet/recharge/",
+            {
+              amount: paymentData.walletAmount,
+              payment_method: "card",
+              payment_reference: paymentResult.transactionId,
+            },
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+        } catch (walletError) {
+          console.error("Wallet charging failed:", walletError);
+          // Continue with reservation even if wallet charging fails
+        }
+      }
+
+      let successMessage = `Payment successful!\nReservation confirmed!\nReceipt #: ${res.data.receipt_number}\nTransaction ID: ${paymentResult.transactionId}`;
+
+      successMessage += `\n\n🔗 RFID Bracelet: ${paymentData.braceletPrice} DT`;
+      if (paymentData.walletAmount > 0) {
+        successMessage += `\n💳 Wallet Pre-charged: ${paymentData.walletAmount} DT`;
+      }
+      successMessage += `\n\n📱 Bring your receipt number to the event to receive your bracelet!`;
+
+      showAlert(successMessage);
+      setReceiptData((prev) => ({
+        ...prev,
+        [paymentData.event.id]: {
+          ...res.data,
+          include_bracelet: paymentData.includeBracelet,
+          bracelet_price: paymentData.braceletPrice,
+          wallet_amount: paymentData.walletAmount,
+        },
+      }));
+      setShowPaymentPage(false);
+      setPaymentData(null);
+    } catch (err) {
+      showAlert(
+        err.response?.data?.detail || "Reservation failed after payment."
+      );
+      setShowPaymentPage(false);
     }
   };
 
-  const handleDeleteEvent = async (id) => {
-    try {
-      const token = localStorage.getItem('access_token');
-      await axios.delete(`http://localhost:8000/events/delete/${id}/`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      showAlert("Event deleted.");
-      fetchEvents();
-    } catch (error) {
-      showAlert("Failed to delete event.");
-      console.error(error);
-    }
+  const handlePaymentCancel = () => {
+    setShowPaymentPage(false);
+    setPaymentData(null);
+    setShowReservePopup(true);
   };
-
-  const handleReservationSubmit = async () => {
-  const token = localStorage.getItem("access_token");
-  
-  try {
-    const res = await axios.post(`http://localhost:8000/events/reservations/`, {
-      event: selectedEventForReservation.id,
-      full_name: fullName,
-      ticket_type: ticketType,
-      address: ticketType === 'vip' ? address : '',
-      quantity: quantity,
-      payment_method: paymentMethod
-    }, {
-      headers: { Authorization: `Bearer ${token}` }
-    });
-
-    showAlert(`Reservation successful!\nReceipt #: ${res.data.receipt_number}`);
-    setReceiptData(prev => ({ ...prev, [selectedEventForReservation.id]: res.data }));
-    setShowReservePopup(false);
-  } catch (err) {
-    showAlert(err.response?.data?.detail || "Reservation failed.");
-  }
-};
-
 
   return (
     <section id="events" className="events-section">
       <h2>Upcoming Events</h2>
 
-      {user?.role === 'admin' && (
-        <div style={{ textAlign: 'right', marginBottom: '10px' }}>
-          <button className="add-event-btn" onClick={() => setShowAddPopup(true)}>
-            + Add Event
-          </button>
-        </div>
-      )}
-
       <div className="event-grid">
         {events.map((event, idx) => (
-          <div key={idx} className="event-card" onClick={(e) => expandEvent(e.currentTarget, e)}>
+          <div
+            key={idx}
+            className="event-card"
+            onClick={(e) => expandEvent(e.currentTarget, e)}
+          >
             <div className="event-content">
               <div className="event-header">
-                <img src={event.image || '/default-event.jpg'} alt="Event" />
+                <img src={event.image || "/default-event.jpg"} alt="Event" />
                 <div className="event-info">
                   <h3>{event.name}</h3>
                   <p>{new Date(event.date).toLocaleString()}</p>
@@ -222,55 +207,60 @@ const showAlert = (message) => {
                 <p>Description: {event.description}</p>
                 <p>Plan: {event.plan}</p>
                 <p>Max_attendees: {event.max_attendees}</p>
-              {receiptData[event.id] ? (
-  <button
-    className="ticket-btn"
-    onClick={(e) => {
-      e.stopPropagation();
-      const res = receiptData[event.id];
+                {receiptData[event.id] ? (
+                  <button
+                    className="ticket-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const res = receiptData[event.id];
 
-      const normalPrice = event.normal_ticket_price;
-      const vipPrice = event.vip_ticket_price;
+                      const normalPrice = event.normal_ticket_price;
+                      const vipPrice = event.vip_ticket_price;
 
-      // If you stored quantity and ticket_type in receiptData:
-      const totalPrice =
-        res.ticket_type === 'vip'
-          ? res.quantity * vipPrice
-          : res.quantity * normalPrice;
+                      // If you stored quantity and ticket_type in receiptData:
+                      const totalPrice =
+                        res.ticket_type === "vip"
+                          ? res.quantity * vipPrice
+                          : res.quantity * normalPrice;
 
-      showAlert(
-        `Receipt Number: ${res.receipt_number}\n` +
-        `Name: ${res.full_name}\n` +
-        `Ticket Type: ${res.ticket_type}\n` +
-        `Quantity: ${res.quantity}\n` +
-        `Total Price: ${totalPrice} DT\n` +
-        (res.ticket_type === 'vip' ? `\n
-          Delivery Address: ${res.address}` : '')
-      );
-    }}
-  >
-    Check Your Receipt
-  </button>
-) : (
-  <button
-    className="ticket-btn"
-    onClick={(e) => {
-      e.stopPropagation();
-      setSelectedEventForReservation(event);
-      setShowReservePopup(true);
-    }}
-  >
-    Get Your Bracelet Now
-  </button>
-)}
+                      // Calculate total price (bracelet + wallet)
+                      const braceletPrice = totalPrice; // The ticket price IS the bracelet price
+                      const walletCost = res.wallet_amount || 0;
+                      const finalTotalPrice = braceletPrice + walletCost;
 
-                {user?.role === 'admin' && (
-                  <button className="modify-btn" onClick={(e) => {
-                    e.stopPropagation();
-                    setSelectedEvent(event);
-                    setShowModifyPopup(true);
-                  }}>
-                    Modify Info
+                      let receiptMessage =
+                        `Receipt Number: ${res.receipt_number}\n` +
+                        `Name: ${res.full_name}\n` +
+                        `Bracelet Type: ${res.ticket_type}\n` +
+                        `Quantity: ${res.quantity}\n` +
+                        `Bracelet Price: ${braceletPrice} DT\n`;
+
+                      if (walletCost > 0) {
+                        receiptMessage += `\n💳 Wallet Pre-charge: +${walletCost} DT`;
+                      }
+                      receiptMessage += `\n📱 Bring receipt number to event for bracelet assignment`;
+
+                      receiptMessage +=
+                        `\nTotal Price: ${finalTotalPrice} DT\n` +
+                        (res.ticket_type === "vip"
+                          ? `\nDelivery Address: ${res.address}`
+                          : "");
+
+                      showAlert(receiptMessage);
+                    }}
+                  >
+                    Check Your Receipt
+                  </button>
+                ) : (
+                  <button
+                    className="ticket-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedEventForReservation(event);
+                      setShowReservePopup(true);
+                    }}
+                  >
+                    Get Your RFID Bracelet
                   </button>
                 )}
               </div>
@@ -278,139 +268,200 @@ const showAlert = (message) => {
           </div>
         ))}
       </div>
-{/* Reserve Bracelet Popup */}
-{showReservePopup && (
-  <div className="popup-overlay">
-    <div className="popup-form">
-      <h3>Reserve for {selectedEventForReservation.name}</h3>
-      <input type="text" placeholder="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
+      {/* Reserve Bracelet Popup */}
+      {showReservePopup && (
+        <div className="popup-overlay">
+          <div className="popup-form">
+            <h3>Get RFID Bracelet for {selectedEventForReservation.name}</h3>
+            <input
+              type="text"
+              placeholder="Full Name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+            />
 
-      <label>
-        <input type="radio" value="normal" checked={ticketType === 'normal'} onChange={() => setTicketType('normal')} /> Normal Ticket
-      </label>
-      <label>
-        <input type="radio" value="vip" checked={ticketType === 'vip'} onChange={() => setTicketType('vip')} /> VIP Ticket
-      </label>
+            <label>
+              <input
+                type="radio"
+                value="normal"
+                checked={ticketType === "normal"}
+                onChange={() => setTicketType("normal")}
+              />{" "}
+              Normal Bracelet ({selectedEventForReservation.normal_ticket_price}{" "}
+              DT)
+            </label>
+            <label>
+              <input
+                type="radio"
+                value="vip"
+                checked={ticketType === "vip"}
+                onChange={() => setTicketType("vip")}
+              />{" "}
+              VIP Bracelet ({selectedEventForReservation.vip_ticket_price} DT)
+            </label>
 
-      {ticketType === 'vip' && (
-        <input type="text" placeholder="Delivery Address" value={address} onChange={(e) => setAddress(e.target.value)} />
+            {ticketType === "vip" && (
+              <input
+                type="text"
+                placeholder="Delivery Address"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            )}
+
+            <input
+              type="number"
+              min="1"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+              placeholder="Quantity"
+            />
+
+            {/* Wallet Pre-charge Options */}
+            <div
+              style={{
+                border: "1px solid #ddd",
+                borderRadius: "8px",
+                padding: "15px",
+                margin: "15px 0",
+                backgroundColor: "#f8f9fa",
+              }}
+            >
+              <h4 style={{ margin: "0 0 15px 0", color: "#495057" }}>
+                💳 Wallet Pre-charge (Optional)
+              </h4>
+              <p
+                style={{
+                  fontSize: "14px",
+                  color: "#666",
+                  marginBottom: "15px",
+                }}
+              >
+                Your bracelet includes RFID functionality. You can pre-charge
+                your wallet for event purchases:
+              </p>
+
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    marginBottom: "8px",
+                    fontWeight: "bold",
+                  }}
+                >
+                  💳 Pre-charge amount (DT):
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="5"
+                  placeholder="Wallet amount (DT)"
+                  value={walletAmount}
+                  onChange={(e) => setWalletAmount(e.target.value)}
+                  style={{
+                    padding: "8px 12px",
+                    border: "1px solid #ddd",
+                    borderRadius: "4px",
+                    width: "200px",
+                  }}
+                />
+                <p
+                  style={{
+                    fontSize: "12px",
+                    color: "#666",
+                    margin: "5px 0 0 0",
+                  }}
+                >
+                  💡 This money will be available on your bracelet for food,
+                  drinks, and merchandise
+                </p>
+              </div>
+            </div>
+
+            <p>
+              <strong>Total Price:</strong>{" "}
+              {(() => {
+                const braceletPrice =
+                  ticketType === "vip"
+                    ? quantity * selectedEventForReservation.vip_ticket_price
+                    : quantity *
+                      selectedEventForReservation.normal_ticket_price;
+
+                const walletCost = walletAmount ? parseFloat(walletAmount) : 0;
+
+                return braceletPrice + walletCost;
+              })()}{" "}
+              DT
+              {walletAmount && (
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "#666",
+                    display: "block",
+                    marginTop: "5px",
+                  }}
+                >
+                  (Bracelet:{" "}
+                  {ticketType === "vip"
+                    ? quantity * selectedEventForReservation.vip_ticket_price
+                    : quantity *
+                      selectedEventForReservation.normal_ticket_price}{" "}
+                  DT
+                  {walletAmount && ` + Wallet: ${walletAmount} DT`})
+                </span>
+              )}
+            </p>
+
+            <div
+              style={{
+                marginBottom: "15px",
+                padding: "10px",
+                backgroundColor: "#f8f9fa",
+                borderRadius: "8px",
+                border: "1px solid #dee2e6",
+              }}
+            >
+              <strong>Payment Method:</strong> Card Payment
+              <p
+                style={{
+                  margin: "5px 0 0 0",
+                  fontSize: "14px",
+                  color: "#6c757d",
+                }}
+              ></p>
+            </div>
+
+            <div className="popup-buttons">
+              <button onClick={handleReservationSubmit}>Pay</button>
+              <button onClick={() => setShowReservePopup(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {showPopup && (
+        <div className="popup-overlay">
+          <div className="popup-form">
+            <p>{popupMessage}</p>
+            <div className="popup-buttons">
+              <button onClick={() => setShowPopup(false)}>Close</button>
+            </div>
+          </div>
+        </div>
       )}
 
-      <input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} placeholder="Quantity" />
-
-<p>
-  <strong>Total Price:</strong>{' '}
-  {ticketType === 'vip'
-    ? quantity * selectedEventForReservation.vip_ticket_price
-    : quantity * selectedEventForReservation.normal_ticket_price
-  } DT
-</p>
-
-
-      <label>
-        <input type="radio" value="card" checked={paymentMethod === 'card'} onChange={() => setPaymentMethod('card')} /> Pay with Card
-      </label>
-      <label>
-        <input type="radio" value="reception" checked={paymentMethod === 'reception'} onChange={() => setPaymentMethod('reception')} /> Pay at Reception
-      </label>
-
-      <div className="popup-buttons">
-        <button onClick={handleReservationSubmit}>Pay</button>
-        <button onClick={() => setShowReservePopup(false)}>Cancel</button>
-      </div>
-    </div>
-  </div>
-)}
-
-
-    
-{/* Add Event Popup */}
-  {showAddPopup && (
-    <div className="popup-overlay">
-      <div className="popup-form">
-        <h3>Add New Event</h3>
-        <input type="text" placeholder="Name" value={newEvent.name} onChange={(e) => setNewEvent({ ...newEvent, name: e.target.value })} />
-        <input type="date" placeholder="Date" value={newEvent.event_date} onChange={(e) => setNewEvent({ ...newEvent, event_date: e.target.value })} />
-        <input type="time" placeholder="Time" value={newEvent.event_time} onChange={(e) => setNewEvent({ ...newEvent, event_time: e.target.value })} />
-        <input type="text" placeholder="Place" value={newEvent.place} onChange={(e) => setNewEvent({ ...newEvent, place: e.target.value })} />
-        <input type="number" placeholder="Maximum Attendees" value={newEvent.max_attendees} onChange={(e) => setNewEvent({ ...newEvent, max_attendees: e.target.value })}/>
-        <textarea placeholder="Description" value={newEvent.description} onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}></textarea>
-        <textarea placeholder="Plan" value={newEvent.plan} onChange={(e) => setNewEvent({ ...newEvent, plan: e.target.value })}></textarea>
-        <input type="number" placeholder="Normal Ticket Price" value={newEvent.normal_ticket_price} onChange={(e) => setNewEvent({ ...newEvent, normal_ticket_price: e.target.value })} />
-        <input type="number" placeholder="VIP Ticket Price" value={newEvent.vip_ticket_price} onChange={(e) => setNewEvent({ ...newEvent, vip_ticket_price: e.target.value })} />
-        <input type="file" accept="image/*" onChange={(e) => setNewEvent({ ...newEvent, image: e.target.files[0] })} />
-
-        <div className="popup-buttons">
-          <button onClick={handleAddEvent}>Save</button>
-          <button onClick={() => setShowAddPopup(false)}>Cancel</button>
-        </div>
-      </div>
-    </div>
-  )}
-
-  {/* Modify Event Popup */}
-  {showModifyPopup && selectedEvent && (
-    <div className="popup-overlay">
-      <div className="popup-form">
-        <h3>Modify Event Info</h3>
-        <input type="text" value={selectedEvent.name} onChange={(e) => setSelectedEvent({ ...selectedEvent, name: e.target.value })} />
-        <input type="date" value={selectedEvent.event_date||''} onChange={(e) =>  setSelectedEvent({ ...selectedEvent, event_date: e.target.value })}/>
-        <input type="time" value={selectedEvent.event_time||''}  onChange={(e) => setSelectedEvent({ ...selectedEvent, event_time: e.target.value })  }/>
-        <input type="text" value={selectedEvent.place} onChange={(e) => setSelectedEvent({ ...selectedEvent, place: e.target.value })} />
-        <input type="number" value={selectedEvent.normal_ticket_price} onChange={(e) => setSelectedEvent({ ...selectedEvent, normal_ticket_price: e.target.value })} />
-        <input type="number" value={selectedEvent.vip_ticket_price} onChange={(e) => setSelectedEvent({ ...selectedEvent, vip_ticket_price: e.target.value })} />
-        <input type="number" value={selectedEvent.max_attendees} onChange={(e) => setSelectedEvent({ ...selectedEvent, max_attendees: e.target.value })} />
-        <textarea value={selectedEvent.description} onChange={(e) => setSelectedEvent({ ...selectedEvent, description: e.target.value })}></textarea>
-
-        <div className="popup-buttons">
-          <button onClick={() => handleUpdateEvent(selectedEvent)}>Modify</button>
-          <button onClick={() => {
-            setConfirmDeleteName('');
-            setShowConfirmDeletePopup(true);
-          }}>Delete</button>
-          <button onClick={() => setShowModifyPopup(false)}>Cancel</button>
-        </div>
-      </div>
-    </div>
-  )}
-
-  {/* Confirm Delete Popup */}
-  {showConfirmDeletePopup && (
-    <div className="popup-overlay">
-      <div className="popup-form">
-        <h4>Type the event name to confirm deletion:</h4>
-        <input type="text" placeholder="Event Name" value={confirmDeleteName} onChange={(e) => setConfirmDeleteName(e.target.value)} />
-        <div className="popup-buttons">
-          <button
-            onClick={() => {
-              if (confirmDeleteName === selectedEvent.name) {
-                handleDeleteEvent(selectedEvent.id);
-                setShowConfirmDeletePopup(false);
-                setShowModifyPopup(false);
-              } else {
-                showAlert("Event name does not match!");
-              }
-            }}
-          >
-            Confirm Delete
-          </button>
-          <button onClick={() => setShowConfirmDeletePopup(false)}>Cancel</button>
-        </div>
-      </div>
-    </div>
-  )}
-  {showPopup && (
-  <div className="popup-overlay">
-    <div className="popup-form">
-      <p>{popupMessage}</p>
-      <div className="popup-buttons">
-        <button onClick={() => setShowPopup(false)}>Close</button>
-      </div>
-    </div>
-  </div>
-)}
+      {showPaymentPage && paymentData && (
+        <PaymentPage
+          event={paymentData.event}
+          ticketType={paymentData.ticketType}
+          quantity={paymentData.quantity}
+          totalPrice={paymentData.totalPrice}
+          fullName={paymentData.fullName}
+          onPaymentSuccess={handlePaymentSuccess}
+          onPaymentCancel={handlePaymentCancel}
+        />
+      )}
     </section>
   );
 }
 
-  export default Events;
+export default Events;

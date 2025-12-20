@@ -1,0 +1,45 @@
+.photobooth-fullscreen {
+  height: 100vh;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
+  text-align: center;
+  padding: 20px;
+  font-family: 'Arial', sans-serif;
+}
+
+h1 { font-size: 48px; margin: 20px 0; }
+
+input {
+  font-size: 32px;
+  padding: 20px;
+  width: 80%;
+  margin: 20px;
+}
+
+button {
+  font-size: 28px;
+  padding: 20px 40px;
+  margin: 20px;
+  background: #fff;
+  color: #667eea;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.big-btn {
+  font-size: 40px;
+  padding: 30px 60px;
+  background: #28a745;
+  color: white;
+}
+
+.confirm { background: #28a745; color: white; }
+
+.qr-code {
+  margin: 40px auto;
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  display: inline-block;
+}
