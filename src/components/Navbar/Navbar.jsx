@@ -41,27 +41,48 @@ function Navbar({ user, handleLogout, togglePopup, scrollToSection }) {
         >
           About Us
         </button>
+
+        {/* ← NEW: Gallery button for everyone (after About Us) */}
+        <button
+          className="nav-btn"
+          onClick={() => navigate("/photobooth-gallery")}
+        >
+          Gallery
+        </button>
       </div>
+
       <div className="nav-center">EasyEvents</div>
+
       <div className="nav-right">
         {user ? (
           <>
             {(user.role === "attender" || user.role === "admin") && (
-              <button className="nav-btn" onClick={() => navigate("/wallet")}>
-                <span className="username-display">
-                  {user.email.split("@")[0]}
-                </span>
-                's Wallet
-              </button>
-            )}
-            {user?.role === "admin" && (
               <>
-                
-                <button className="nav-btn" onClick={() => navigate("/Admin")}>
-                  Admin Dashboard
+                <button className="nav-btn" onClick={() => navigate("/wallet")}>
+                  <span className="username-display">
+                    {user.email.split("@")[0]}
+                  </span>
+                  's Wallet
                 </button>
+
+                {/* ← NEW: Photobooth Station button for attenders (next to wallet) */}
+                {user.role === "attender" && (
+                  <button
+                    className="nav-btn"
+                    onClick={() => navigate("/photobooth-station")}
+                  >
+                    Photobooth
+                  </button>
+                )}
               </>
             )}
+
+            {user?.role === "admin" && (
+              <button className="nav-btn" onClick={() => navigate("/Admin")}>
+                Admin Dashboard
+              </button>
+            )}
+
             <button className="sign-btn" onClick={handleLogout}>
               Logout
             </button>

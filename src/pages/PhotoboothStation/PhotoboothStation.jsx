@@ -2,7 +2,7 @@ import React, { useState, useRef } from "react";
 import Webcam from "react-webcam";
 import axios from "axios";
 import QRCodeStyling from "qr-code-styling";
-import "./PhotoboothStation.css"; // Create this for styling
+import "./PhotoboothStation.css";
 
 function PhotoboothStation() {
   const [tagUid, setTagUid] = useState("");
@@ -14,10 +14,13 @@ function PhotoboothStation() {
   const qrRef = useRef(null);
 
   const handleScan = async () => {
-    if (!tagUid) return;
+    if (!tagUid.trim()) {
+      alert("Please enter or scan a bracelet tag");
+      return;
+    }
     try {
       const res = await axios.post("http://localhost:8000/photobooth/scan/", {
-        tag_uid: tagUid
+        tag_uid: tagUid,
       });
       if (res.data.success) {
         setAttendeeInfo(res.data);
@@ -26,37 +29,52 @@ function PhotoboothStation() {
         alert(res.data.detail);
       }
     } catch (e) {
-      alert("Bracelet not recognized");
+      alert("Bracelet not recognized or inactive");
     }
   };
 
   const capture = () => {
     const imageSrc = webcamRef.current.getScreenshot();
-    setCapturedImage(imageSrc);
-    setStatus("preview");
+    if (imageSrc) {
+      setCapturedImage(imageSrc);
+      setStatus("preview");
+    }
   };
 
   const uploadPhoto = async () => {
+    if (!capturedImage) return;
+
     try {
-      const res = await axios.post("http://localhost:8000/photobooth/capture/", {
-        tag_uid: tagUid,
-        image: capturedImage,
-        event_id: attendeeInfo.event_id || 1  // You can get from attendeeInfo
-      });
+      const res = await axios.post(
+        "http://localhost:8000/photobooth/capture/",
+        {
+          tag_uid: tagUid,
+          image: capturedImage,
+          event_id: attendeeInfo.event_id,
+        }
+      );
+
       setGalleryUrl(res.data.gallery_url);
       setStatus("done");
 
-      // Generate QR code
-      const qrCode = new QRCodeStyling({
-        width: 300,
-        height: 300,
-        data: res.data.gallery_url,
-        image: "/logo.png", // Optional logo
-        dotsOptions: { color: "#4267b2", type: "rounded" },
-        backgroundOptions: { color: "#ffffff" },
-      });
-      qrCode.append(qrRef.current);
+      // Small delay to ensure the div is rendered
+      setTimeout(() => {
+        if (qrRef.current) {
+          const qrCode = new QRCodeStyling({
+            width: 300,
+            height: 300,
+            data: res.data.gallery_url,
+            dotsOptions: { color: "#4267b2", type: "rounded" },
+            backgroundOptions: { color: "#ffffff" },
+            imageOptions: { margin: 10 },
+            qrOptions: { errorCorrectionLevel: "H" },
+          });
+          qrRef.current.innerHTML = ""; // Clear previous
+          qrCode.append(qrRef.current);
+        }
+      }, 100); // 100ms delay is enough
     } catch (e) {
+      console.error(e);
       alert("Failed to save photo");
     }
   };
@@ -67,38 +85,47 @@ function PhotoboothStation() {
 
       {status === "scan" && (
         <div className="scan-section">
+          <h2>Scan Your Bracelet to Start</h2>
           <input
             type="text"
-            placeholder="Scan your bracelet..."
+            placeholder="scan bracelet"
             value={tagUid}
             onChange={(e) => setTagUid(e.target.value)}
+            onKeyPress={(e) => e.key === "Enter" && handleScan()}
             autoFocus
           />
-          <button onClick={handleScan}>START</button>
+          <button onClick={handleScan}>START PHOTO SESSION</button>
         </div>
       )}
 
       {status === "ready" && (
         <div className="camera-section">
-          <h2>Welcome {attendeeInfo.customer_name}!</h2>
-          <p>at {attendeeInfo.event_name}</p>
+          <h2>Welcome {attendeeInfo?.customer_name || "Guest"}!</h2>
+          <p>Event: {attendeeInfo?.event_name}</p>
           <Webcam
             audio={false}
             ref={webcamRef}
             screenshotFormat="image/jpeg"
             width={800}
             height={600}
+            videoConstraints={{ facingMode: "user" }}
           />
-          <button className="big-btn" onClick={capture}>📸 TAKE PHOTO</button>
+          <br></br>
+          <button className="big-btn" onClick={capture}>
+            📸 TAKE PHOTO
+          </button>
         </div>
       )}
 
       {status === "preview" && (
         <div className="preview-section">
-          <img src={capturedImage} alt="Your photo" />
+          <h2>Perfect! 😊</h2>
+          <img src={capturedImage} alt="Your photo" className="preview-img" />
           <div className="buttons">
             <button onClick={() => setStatus("ready")}>Retake</button>
-            <button className="confirm" onClick={uploadPhoto}>✓ Save & Share</button>
+            <button className="confirm" onClick={uploadPhoto}>
+              ✓ Save & Share
+            </button>
           </div>
         </div>
       )}
@@ -106,9 +133,20 @@ function PhotoboothStation() {
       {status === "done" && (
         <div className="success-section">
           <h2>Photo Saved! 🎉</h2>
-          <p>Scan this QR code with your phone to see all photos!</p>
+          <p>Scan this QR code to see your photo!</p>
           <div ref={qrRef} className="qr-code"></div>
-          <p>Or visit: <a href={galleryUrl}>{galleryUrl}</a></p>
+          <p>
+            Or visit directly our website to see the full gallery
+          </p>
+          <button
+            onClick={() => {
+              setTagUid("");
+              setStatus("scan");
+              setCapturedImage(null);
+            }}
+          >
+            Take Another Photo
+          </button>
         </div>
       )}
     </div>

@@ -3,7 +3,9 @@ import "./Events.css";
 import axios from "axios";
 import PaymentPage from "../../components/Payment/PaymentPage";
 
-function Events({ showTicketForm, expandEvent, user }) {
+function Events({ showTicketForm, expandEvent, user, togglePopup, setIsSignIn }) {
+  // ← Added togglePopup and setIsSignIn from props (passed from App.jsx)
+
   const [events, setEvents] = useState([]);
 
   const [receiptData, setReceiptData] = useState({});
@@ -78,7 +80,6 @@ function Events({ showTicketForm, expandEvent, user }) {
     fetchEvents();
   }, []);
 
- 
   const handleReservationSubmit = () => {
     // Calculate total price (bracelet + optional wallet)
     const braceletPrice =
@@ -97,7 +98,7 @@ function Events({ showTicketForm, expandEvent, user }) {
       totalPrice,
       fullName,
       address: ticketType === "vip" ? address : "",
-      includeBracelet: true, // Always true since bracelet IS the ticket
+      includeBracelet: true,
       braceletPrice: braceletPrice,
       walletAmount: walletCost,
     });
@@ -109,7 +110,6 @@ function Events({ showTicketForm, expandEvent, user }) {
     const token = localStorage.getItem("access_token");
 
     try {
-      // First, create the reservation
       const res = await axios.post(
         `http://localhost:8000/events/reservations/`,
         {
@@ -128,7 +128,6 @@ function Events({ showTicketForm, expandEvent, user }) {
         }
       );
 
-      // If wallet amount was specified, charge the wallet
       if (paymentData.walletAmount > 0) {
         try {
           await axios.post(
@@ -142,7 +141,6 @@ function Events({ showTicketForm, expandEvent, user }) {
           );
         } catch (walletError) {
           console.error("Wallet charging failed:", walletError);
-          // Continue with reservation even if wallet charging fails
         }
       }
 
@@ -217,14 +215,12 @@ function Events({ showTicketForm, expandEvent, user }) {
                       const normalPrice = event.normal_ticket_price;
                       const vipPrice = event.vip_ticket_price;
 
-                      // If you stored quantity and ticket_type in receiptData:
                       const totalPrice =
                         res.ticket_type === "vip"
                           ? res.quantity * vipPrice
                           : res.quantity * normalPrice;
 
-                      // Calculate total price (bracelet + wallet)
-                      const braceletPrice = totalPrice; // The ticket price IS the bracelet price
+                      const braceletPrice = totalPrice;
                       const walletCost = res.wallet_amount || 0;
                       const finalTotalPrice = braceletPrice + walletCost;
 
@@ -256,6 +252,15 @@ function Events({ showTicketForm, expandEvent, user }) {
                     className="ticket-btn"
                     onClick={(e) => {
                       e.stopPropagation();
+
+                      // ← NEW: If user is not logged in → open Sign In popup
+                      if (!user) {
+                        setIsSignIn(true);  // Show Sign In tab
+                        togglePopup();      // Open login/signup popup
+                        return;
+                      }
+
+                      // ← If logged in → open reservation form
                       setSelectedEventForReservation(event);
                       setShowReservePopup(true);
                     }}
@@ -268,6 +273,7 @@ function Events({ showTicketForm, expandEvent, user }) {
           </div>
         ))}
       </div>
+
       {/* Reserve Bracelet Popup */}
       {showReservePopup && (
         <div className="popup-overlay">
@@ -422,13 +428,6 @@ function Events({ showTicketForm, expandEvent, user }) {
               }}
             >
               <strong>Payment Method:</strong> Card Payment
-              <p
-                style={{
-                  margin: "5px 0 0 0",
-                  fontSize: "14px",
-                  color: "#6c757d",
-                }}
-              ></p>
             </div>
 
             <div className="popup-buttons">
@@ -438,6 +437,7 @@ function Events({ showTicketForm, expandEvent, user }) {
           </div>
         </div>
       )}
+
       {showPopup && (
         <div className="popup-overlay">
           <div className="popup-form">

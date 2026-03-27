@@ -1,4 +1,3 @@
-
 /* Events Section */
 .events-section {
   padding: 40px 20px;
@@ -10,7 +9,7 @@
 
 .events-section h2 {
   text-align: center;
-  color: white;
+  color: rgb(1, 1, 1);
   font-size: 2.5rem;
   margin-bottom: 40px;
   text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
@@ -90,7 +89,7 @@
   left: 0;
   right: 0;
   background: linear-gradient(transparent, rgba(0,0,0,0.8));
-  color: white;
+  color: rgb(255, 255, 255);
   padding: 20px;
 }
 
@@ -100,10 +99,13 @@
   font-weight: 700;
 }
 
+/* ← CHANGED: Date and Place to white */
 .event-info p {
+  color: white !important;           /* Force white color for date and place */
   margin: 4px 0;
-  opacity: 0.9;
+  opacity: 1;                        /* Full visibility */
   font-size: 0.95rem;
+  font-weight: 500;                  /* Slightly bolder for better readability */
 }
 
 .event-details {

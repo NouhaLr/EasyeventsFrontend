@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { jwtDecode } from "jwt-decode";
+import PhotoboothStation from "../PhotoboothStation/PhotoboothStation"; //
 
 function Admin() {
   const [message, setMessage] = useState("");
@@ -26,6 +27,9 @@ function Admin() {
     const dd = String(d.getDate()).padStart(2, "0");
     return `${yyyy}-${mm}-${dd}`;
   })();
+
+  // ← NEW STATE FOR PHOTOBOOTH
+  const [showPhotoboothStation, setShowPhotoboothStation] = useState(false);
 
   const showAlert = (message) => {
     setPopupMessage(message);
@@ -282,6 +286,8 @@ const handleAddEvent = async () => {
           flexWrap: "wrap",
         }}
       >
+
+        
         {role === "admin" && (
           <button
             onClick={() => {
@@ -541,7 +547,7 @@ const handleAddEvent = async () => {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(20px, 1fr))",
                   gap: "16px",
                   marginBottom: "24px",
                 }}
@@ -816,7 +822,7 @@ const handleAddEvent = async () => {
                   marginBottom: 16,
                 }}
               >
-                <h3>Ticket Type Breakdown</h3>
+                <h3>Bracelet Type Breakdown</h3>
                 <div
                   style={{ display: "flex", gap: "20px", marginTop: "12px" }}
                 >
@@ -830,7 +836,7 @@ const handleAddEvent = async () => {
                     >
                       {statistics.ticket_breakdown.normal_tickets}
                     </div>
-                    <div>Normal Tickets</div>
+                    <div>Normal Bracelets</div>
                   </div>
                   <div style={{ textAlign: "center" }}>
                     <div
@@ -842,7 +848,7 @@ const handleAddEvent = async () => {
                     >
                       {statistics.ticket_breakdown.vip_tickets}
                     </div>
-                    <div>VIP Tickets</div>
+                    <div>VIP Bracelets</div>
                   </div>
                   <div style={{ textAlign: "center" }}>
                     <div
@@ -854,7 +860,7 @@ const handleAddEvent = async () => {
                     >
                       {statistics.ticket_breakdown.total_tickets}
                     </div>
-                    <div>Total Tickets</div>
+                    <div>Total Bracelets</div>
                   </div>
                 </div>
               </div>
@@ -963,10 +969,10 @@ const handleAddEvent = async () => {
                     <strong>Card Payments:</strong>{" "}
                     {selectedEventStats.payment_methods.card_payments}
                   </p>
-                  <p>
+                  {/* <p>
                     <strong>Reception Payments:</strong>{" "}
                     {selectedEventStats.payment_methods.reception_payments}
-                  </p>
+                  </p> */}
                 </div>
 
                 <div style={{ marginBottom: "16px" }}>

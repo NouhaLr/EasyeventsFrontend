@@ -66,7 +66,7 @@ body {
 }
 .home-section {
   height: 100vh;
-  background: url('https://images.ctfassets.net/qyr5bjm559gz/6PIeyJAVLWPVRhznWgOnEo/47de7bdc049b5168ef02d7a63f374b56/Palia_Hero_Key_Art_1.jpg?q=90') no-repeat center center/cover;
+  background: url('https://atmelcorporation.wordpress.com/wp-content/uploads/2015/04/led-wristbands-cam-awards.jpg') no-repeat center center/cover;
   position: relative; /* needed for absolute children */
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   /* removed flex & padding to avoid restricting wrapper movement */

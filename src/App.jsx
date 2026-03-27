@@ -11,6 +11,8 @@ import Wallet from "./pages/wallet/wallet";
 import BraceletAssignment from "./pages/BraceletAssignment/BraceletAssignment";
 import Admin from "./pages/Admin/Admin";
 import { Route, Routes } from "react-router-dom";
+import PhotoboothStation from "./pages/PhotoboothStation/PhotoboothStation";
+import PhotoboothGallery from "./pages/PhotoboothGallery/PhotoboothGallery";
 
 function App() {
   const [popupVisible, setPopupVisible] = useState(false);
@@ -153,6 +155,8 @@ function App() {
                   user={user}
                   showTicketForm={showTicketForm}
                   expandEvent={expandEvent}
+                  togglePopup={togglePopup}        // ← ADD THIS
+                  setIsSignIn={setIsSignIn}
                 />
                 <About />
               </>
@@ -161,6 +165,8 @@ function App() {
           <Route path="/wallet" element={<Wallet />} />
           <Route path="/BraceletAssignment" element={<BraceletAssignment />} />
           <Route path="/Admin" element={<Admin />} />
+          <Route path="/photobooth-station" element={<PhotoboothStation />} />
+          <Route path="/photobooth-gallery" element={<PhotoboothGallery />} />
         </Routes>
 
         {popupVisible && (

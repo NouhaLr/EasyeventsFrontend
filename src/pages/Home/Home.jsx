@@ -7,7 +7,7 @@ function Home() {
       <div className="home-video-wrapper">
         <div className="video-overlay">
           <iframe
-            src="https://www.youtube.com/embed/mym8RVMFo4o"
+            src="https://www.youtube.com/embed/kdVElRhr4q4?si=3aCMMee-ynnl6L8x"
             title="YouTube Video"
             allowFullScreen
             frameBorder="0"
